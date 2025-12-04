@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { VibeType } from '../types';
-import { Upload, Sparkles, Copy, Check, X, Wand2, ImagePlus, Loader2, Undo2, Images, Palette, Plus, Trash2, Download, Camera } from 'lucide-react';
+import { Upload, Sparkles, Copy, Check, X, Wand2, ImagePlus, Loader2, Undo2, Images, Palette, Plus, Trash2, Download, Camera, Image } from 'lucide-react';
 
 interface ControlsProps {
   topic: string;
@@ -14,6 +14,7 @@ interface ControlsProps {
   onGenerateImage: () => void;
   onOptimizeImage: (prompt: string, refFile?: File) => void;
   onRestoreImages: () => void;
+  onSaveImages: () => void;
   onExport: () => void;
   isGenerating: boolean;
   isGeneratingImage: boolean;
@@ -37,6 +38,7 @@ const Controls: React.FC<ControlsProps> = ({
   onGenerateImage,
   onOptimizeImage,
   onRestoreImages,
+  onSaveImages,
   onExport,
   isGenerating,
   isGeneratingImage,
@@ -223,10 +225,10 @@ const Controls: React.FC<ControlsProps> = ({
                                             <ImagePlus className="w-6 h-6" />
                                         </div>
                                         <span className="text-sm font-medium text-gray-600 group-hover:text-[#ff2442]">点击上传图片</span>
-                                        <span className="text-xs text-gray-400 mt-1">支持多图批量上传</span>
+                                        <span className="text-xs text-gray-400 mt-1">支持 JPG、PNG 格式</span>
                                     </div>
                                 )}
-                                <input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={onImageUpload} />
+                                <input type="file" ref={fileInputRef} className="hidden" accept="image/jpeg,image/jpg,image/png" multiple onChange={onImageUpload} />
                             </div>
                         )}
 
@@ -305,7 +307,7 @@ const Controls: React.FC<ControlsProps> = ({
                                                                     </>
                                                                 )}
                                                           </div>
-                                                          <input type="file" ref={refFileInputRef} className="hidden" accept="image/*" onChange={handleRefUpload} />
+                                                          <input type="file" ref={refFileInputRef} className="hidden" accept="image/jpeg,image/jpg,image/png" onChange={handleRefUpload} />
                                                      </div>
                                                 </div>
 
@@ -377,23 +379,33 @@ const Controls: React.FC<ControlsProps> = ({
             )}
             </button>
 
-            {/* Action Row: Copy & Export */}
+            {/* Action Row: Copy & Save */}
             {generatedText && (
-                <div className="flex gap-2 mt-3">
-                    <button
-                        onClick={handleCopy}
-                        className="flex-1 py-3 rounded-2xl font-semibold text-xs text-gray-600 border border-gray-200 hover:bg-gray-50 flex items-center justify-center gap-2 transition-all"
-                    >
-                        {copied ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
-                        {copied ? '已复制' : '复制文案'}
-                    </button>
+                <div className="space-y-2 mt-3">
+                    <div className="flex gap-2">
+                        <button
+                            onClick={handleCopy}
+                            className="flex-1 py-3 rounded-2xl font-semibold text-xs text-gray-600 border border-gray-200 hover:bg-gray-50 flex items-center justify-center gap-2 transition-all"
+                        >
+                            {copied ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+                            {copied ? '已复制' : '复制文案'}
+                        </button>
+                        
+                        <button
+                            onClick={onSaveImages}
+                            className="flex-1 py-3 rounded-2xl font-semibold text-xs text-white bg-[#ff2442] hover:bg-[#ff1a37] flex items-center justify-center gap-2 transition-all shadow-md"
+                        >
+                            <Image className="w-3.5 h-3.5" />
+                            保存图片
+                        </button>
+                    </div>
                     
-                     <button
+                    <button
                         onClick={onExport}
-                        className="flex-1 py-3 rounded-2xl font-semibold text-xs text-white bg-gray-900 hover:bg-black flex items-center justify-center gap-2 transition-all shadow-md"
+                        className="w-full py-2.5 rounded-2xl font-medium text-xs text-gray-500 border border-gray-200 hover:bg-gray-50 flex items-center justify-center gap-2 transition-all"
                     >
-                        <Download className="w-3.5 h-3.5" />
-                        导出笔记 (Zip)
+                        <Download className="w-3 h-3" />
+                        打包下载 (ZIP)
                     </button>
                 </div>
             )}

@@ -35,17 +35,34 @@ const App: React.FC = () => {
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      const newFiles: File[] = Array.from(e.target.files);
-      const newUrls = newFiles.map(file => URL.createObjectURL(file));
+      const allFiles: File[] = Array.from(e.target.files);
+      
+      // 过滤只支持 JPG 和 PNG 格式
+      const validFiles = allFiles.filter(file => {
+        const type = file.type.toLowerCase();
+        return type === 'image/jpeg' || type === 'image/jpg' || type === 'image/png';
+      });
+
+      if (validFiles.length === 0) {
+        setState(prev => ({ ...prev, error: "仅支持 JPG 和 PNG 格式的图片" }));
+        e.target.value = '';
+        return;
+      }
+
+      if (validFiles.length < allFiles.length) {
+        setState(prev => ({ ...prev, error: `已过滤 ${allFiles.length - validFiles.length} 个不支持的格式` }));
+      }
+
+      const newUrls = validFiles.map(file => URL.createObjectURL(file));
 
       setState(prev => ({
         ...prev,
-        // Append new files instead of replacing
-        imageFiles: [...prev.imageFiles, ...newFiles],
+        imageFiles: [...prev.imageFiles, ...validFiles],
         imagePreviewUrls: [...prev.imagePreviewUrls, ...newUrls],
-        originalImageFiles: undefined, // Adding new images invalidates "optimized" state usually, or simply resets it
+        originalImageFiles: undefined,
         isOptimized: false,
-        result: null
+        result: null,
+        error: validFiles.length < allFiles.length ? prev.error : null
       }));
       
       // Reset input so re-uploading the same file works if needed
@@ -206,6 +223,25 @@ const App: React.FC = () => {
     }));
   };
 
+  const handleSaveImages = () => {
+    if (state.imageFiles.length === 0) return;
+
+    // 逐个下载图片（移动端友好）
+    state.imageFiles.forEach((file, index) => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(file);
+      link.download = `小红书图片_${index + 1}.jpg`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // 延迟避免浏览器阻止多次下载
+      if (index < state.imageFiles.length - 1) {
+        setTimeout(() => {}, 100);
+      }
+    });
+  };
+
   const handleExport = async () => {
     if (!state.result || state.imageFiles.length === 0) return;
 
@@ -214,7 +250,6 @@ const App: React.FC = () => {
       
       // 1. Add Images
       state.imageFiles.forEach((file, index) => {
-        // Use consistent naming for exported images
         const ext = file.name.split('.').pop() || 'jpg';
         zip.file(`image_${index + 1}.${ext}`, file);
       });
@@ -229,7 +264,7 @@ const App: React.FC = () => {
       // 4. Download
       const link = document.createElement("a");
       link.href = URL.createObjectURL(content);
-      link.download = `redbook_post_${Date.now()}.zip`;
+      link.download = `小红书笔记_${Date.now()}.zip`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -277,6 +312,7 @@ const App: React.FC = () => {
               onGenerateImage={handleGenerateImage}
               onOptimizeImage={handleOptimizeImage}
               onRestoreImages={handleRestoreImages}
+              onSaveImages={handleSaveImages}
               onExport={handleExport}
               isGenerating={state.isLoading}
               isGeneratingImage={isGeneratingImage}
